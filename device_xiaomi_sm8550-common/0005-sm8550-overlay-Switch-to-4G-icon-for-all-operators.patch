@@ -1,0 +1,25 @@
+From ef1c271d7d24a15283876f841455132184597298 Mon Sep 17 00:00:00 2001
+From: ygorigor <sorocean.igor@gmail.com>
+Date: Fri, 4 Dec 2026 13:26:16 +0200
+Subject: [PATCH] sm8550: overlay: Switch to 4G icon for all operators
+
+Enable show_4g_for_lte_data_icon_bool in the default CarrierConfig overlay so the status bar displays 4G instead of LTE across all carriers.
+---
+ overlay/CarrierConfigOverlayCommon/res/xml/vendor.xml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/overlay/CarrierConfigOverlayCommon/res/xml/vendor.xml b/overlay/CarrierConfigOverlayCommon/res/xml/vendor.xml
+index 9a6d142..71d7160 100644
+--- a/overlay/CarrierConfigOverlayCommon/res/xml/vendor.xml
++++ b/overlay/CarrierConfigOverlayCommon/res/xml/vendor.xml
+@@ -44,6 +44,7 @@
+         <boolean name="carrier_cross_sim_ims_available_bool" value="true" />
+         <boolean name="carrier_b2c_enriched_calling_supported_bool" value="false" />
+         <boolean name="carrier_call_progress_notification" value="true" />
++        <boolean name="show_4g_for_lte_data_icon_bool" value="true" />
+         <int-array name="supported_sms_rp_cause_values_int_array" num="4">
+             <item value="38" />
+             <item value="41" />
+-- 
+2.50.1.windows.1
+
