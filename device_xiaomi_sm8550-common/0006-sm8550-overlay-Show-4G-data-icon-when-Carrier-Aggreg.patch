@@ -1,0 +1,28 @@
+From e5843725aebab14e4e69e46c109802c5a1965514 Mon Sep 17 00:00:00 2001
+From: ygorigor <sorocean.igor@gmail.com>
+Date: Fri, 4 Dec 2026 13:30:37 +0200
+Subject: [PATCH] sm8550: overlay: Show 4G+ data icon when Carrier Aggregation
+ is active
+
+Enable LTE+ (4G+) data icon for all operators by disabling hide_lte_plus_data_icon_bool
+in the default CarrierConfig overlay. This ensures the 4G+ icon is displayed whenever
+carrier aggregation is active.
+---
+ overlay/CarrierConfigOverlayCommon/res/xml/vendor.xml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/overlay/CarrierConfigOverlayCommon/res/xml/vendor.xml b/overlay/CarrierConfigOverlayCommon/res/xml/vendor.xml
+index 71d7160..552ed9b 100644
+--- a/overlay/CarrierConfigOverlayCommon/res/xml/vendor.xml
++++ b/overlay/CarrierConfigOverlayCommon/res/xml/vendor.xml
+@@ -45,6 +45,7 @@
+         <boolean name="carrier_b2c_enriched_calling_supported_bool" value="false" />
+         <boolean name="carrier_call_progress_notification" value="true" />
+         <boolean name="show_4g_for_lte_data_icon_bool" value="true" />
++        <boolean name="hide_lte_plus_data_icon_bool" value="false" />
+         <int-array name="supported_sms_rp_cause_values_int_array" num="4">
+             <item value="38" />
+             <item value="41" />
+-- 
+2.50.1.windows.1
+
