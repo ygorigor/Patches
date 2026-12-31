@@ -1,0 +1,208 @@
+From 210d50650d43771cd8624226ce04ff2b22509e1a Mon Sep 17 00:00:00 2001
+From: Arian <git@akulmer.de>
+Date: Wed, 30 Dec 2026 16:50:52 +0100
+Subject: [PATCH] gestures: Add three-finger screenshot settings
+
+Assisted-by: LLM
+Change-Id: Iaf1bd1a747398254872c49ea86fac6b3dbb4faca
+---
+ AndroidManifest.xml                           | 26 ++++++++
+ res/values/strings.xml                        |  6 ++
+ res/xml/parts_catalog.xml                     |  6 ++
+ res/xml/three_finger_screenshot_settings.xml  | 21 +++++++
+ .../lineageos/lineageparts/BootReceiver.java  |  2 +
+ .../ThreeFingerScreenshotSettings.java        | 63 +++++++++++++++++++
+ 6 files changed, 124 insertions(+)
+ create mode 100644 res/xml/three_finger_screenshot_settings.xml
+ create mode 100644 src/org/lineageos/lineageparts/gestures/ThreeFingerScreenshotSettings.java
+
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 410dfee4..8aca09a9 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -303,6 +303,32 @@
+                 android:resource="@string/touchscreen_gesture_settings_summary" />
+         </activity-alias>
+ 
++        <!-- Three-finger screenshot settings (Gestures category) -->
++        <activity-alias
++            android:name=".gestures.ThreeFingerScreenshotSettings"
++            android:exported="true"
++            android:label="@string/three_finger_screenshot_title"
++            android:targetActivity="PartsActivity">
++            <intent-filter>
++                <action android:name="com.android.settings.action.IA_SETTINGS" />
++                <action android:name="org.lineageos.lineageparts.THREE_FINGER_SCREENSHOT_SETTINGS" />
++                <category android:name="android.intent.category.DEFAULT" />
++            </intent-filter>
++
++            <meta-data
++                android:name="com.android.settings.category"
++                android:value="com.android.settings.category.ia.gestures" />
++            <meta-data
++                android:name="com.android.settings.order"
++                android:value="-254" />
++            <meta-data
++                android:name="com.android.settings.profile"
++                android:value="primary_profile_only" />
++            <meta-data
++                android:name="com.android.settings.summary"
++                android:resource="@string/three_finger_screenshot_summary" />
++        </activity-alias>
++
+         <!-- Trust interface (Privacy category) -->
+         <activity-alias
+             android:name=".trust.TrustPreferences"
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index 955324bd..540b4bd4 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -692,6 +692,12 @@
+     <string name="touchscreen_gesture_action_volume_up">Raise media volume</string>
+     <string name="touchscreen_gesture_action_ambient_display">Show ambient display</string>
+ 
++    <!-- Gestures: Three-finger screenshot -->
++    <string name="three_finger_screenshot_title">Swipe to screenshot</string>
++    <string name="three_finger_screenshot_summary">Swipe down with three fingers to take a screenshot</string>
++    <string name="three_finger_screenshot_switch_title">Use swipe to screenshot</string>
++    <string name="three_finger_screenshot_footer">Swipe down anywhere on the screen with three fingers to take a screenshot.</string>
++
+     <!-- Egg: Title for the easter egg activity -->
+     <string name="egg_title" translatable="false">LineageOS Easter Egg</string>
+ 
+diff --git a/res/xml/parts_catalog.xml b/res/xml/parts_catalog.xml
+index aed9849d..210dcd59 100644
+--- a/res/xml/parts_catalog.xml
++++ b/res/xml/parts_catalog.xml
+@@ -96,6 +96,12 @@
+           android:fragment="org.lineageos.lineageparts.gestures.TouchscreenGestureSettings"
+           lineage:xmlRes="@xml/touchscreen_gesture_settings" />
+ 
++    <part android:key="three_finger_screenshot_settings"
++          android:title="@string/three_finger_screenshot_title"
++          android:summary="@string/three_finger_screenshot_summary"
++          android:fragment="org.lineageos.lineageparts.gestures.ThreeFingerScreenshotSettings"
++          lineage:xmlRes="@xml/three_finger_screenshot_settings" />
++
+     <part android:key="trust_interface"
+           android:title="@string/trust_title"
+           android:fragment="org.lineageos.lineageparts.trust.TrustPreferences"
+diff --git a/res/xml/three_finger_screenshot_settings.xml b/res/xml/three_finger_screenshot_settings.xml
+new file mode 100644
+index 00000000..e1ec01d9
+--- /dev/null
++++ b/res/xml/three_finger_screenshot_settings.xml
+@@ -0,0 +1,21 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-License-Identifier: Apache-2.0
++-->
++<PreferenceScreen
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    android:key="three_finger_screenshot_settings"
++    android:title="@string/three_finger_screenshot_title">
++
++    <lineageos.preference.LineageSystemSettingMainSwitchPreference
++        android:key="three_finger_screenshot"
++        android:title="@string/three_finger_screenshot_switch_title"
++        android:defaultValue="false" />
++
++    <com.android.settingslib.widget.FooterPreference
++        android:key="three_finger_screenshot_footer"
++        android:title="@string/three_finger_screenshot_footer"
++        android:selectable="false" />
++
++</PreferenceScreen>
+diff --git a/src/org/lineageos/lineageparts/BootReceiver.java b/src/org/lineageos/lineageparts/BootReceiver.java
+index a60d3e87..7cf40252 100644
+--- a/src/org/lineageos/lineageparts/BootReceiver.java
++++ b/src/org/lineageos/lineageparts/BootReceiver.java
+@@ -17,6 +17,7 @@ import androidx.preference.PreferenceManager;
+ 
+ import org.lineageos.lineageparts.accessories.AccessoryTileService;
+ import org.lineageos.lineageparts.contributors.ContributorsCloudFragment;
++import org.lineageos.lineageparts.gestures.ThreeFingerScreenshotSettings;
+ import org.lineageos.lineageparts.gestures.TouchscreenGestureSettings;
+ import org.lineageos.lineageparts.input.ButtonSettings;
+ import org.lineageos.lineageparts.livedisplay.LiveDisplaySettings;
+@@ -35,6 +36,7 @@ public class BootReceiver extends BroadcastReceiver {
+         AccessoryTileService.updateTilesAvailability(ctx);
+         LiveDisplaySettings.restoreLiveDisplay(ctx);
+         TouchscreenGestureSettings.restoreTouchscreenGestures(ctx);
++        ThreeFingerScreenshotSettings.restoreThreeFingerScreenshot(ctx);
+ 
+         if (!ctx.getSystemService(UserManager.class).isPrimaryUser()) {
+             Log.d(TAG, "Not running as the primary user, skipping tunable restoration.");
+diff --git a/src/org/lineageos/lineageparts/gestures/ThreeFingerScreenshotSettings.java b/src/org/lineageos/lineageparts/gestures/ThreeFingerScreenshotSettings.java
+new file mode 100644
+index 00000000..ebf2a077
+--- /dev/null
++++ b/src/org/lineageos/lineageparts/gestures/ThreeFingerScreenshotSettings.java
+@@ -0,0 +1,63 @@
++/*
++ * SPDX-FileCopyrightText: The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.lineageparts.gestures;
++
++import android.content.Context;
++import android.content.pm.PackageManager;
++import android.os.Bundle;
++import android.util.ArraySet;
++
++import lineageos.providers.LineageSettings;
++
++import org.lineageos.lineageparts.R;
++import org.lineageos.lineageparts.SettingsPreferenceFragment;
++import org.lineageos.lineageparts.search.BaseSearchIndexProvider;
++import org.lineageos.lineageparts.search.Searchable;
++import org.lineageos.lineageparts.utils.GenericUtils;
++
++import java.util.Set;
++
++public class ThreeFingerScreenshotSettings extends SettingsPreferenceFragment
++        implements Searchable {
++
++    private static final String KEY_THREE_FINGER_SCREENSHOT_SETTINGS =
++            "three_finger_screenshot_settings";
++    private static final String KEY_THREE_FINGER_SCREENSHOT_FOOTER =
++            "three_finger_screenshot_footer";
++
++    @Override
++    public void onCreate(final Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++
++        addPreferencesFromResource(R.xml.three_finger_screenshot_settings);
++    }
++
++    public static void restoreThreeFingerScreenshot(final Context context) {
++        GenericUtils.setComponentEnabled(context, ThreeFingerScreenshotSettings.class.getName(),
++                isSupported(context));
++    }
++
++    private static boolean isSupported(final Context context) {
++        return context.getPackageManager().hasSystemFeature(
++                PackageManager.FEATURE_TOUCHSCREEN_MULTITOUCH_DISTINCT);
++    }
++
++    public static final Searchable.SearchIndexProvider SEARCH_INDEX_DATA_PROVIDER =
++            new BaseSearchIndexProvider() {
++
++        @Override
++        public Set<String> getNonIndexableKeys(Context context) {
++            final Set<String> result = new ArraySet<>();
++            result.add(KEY_THREE_FINGER_SCREENSHOT_FOOTER);
++
++            if (!isSupported(context)) {
++                result.add(KEY_THREE_FINGER_SCREENSHOT_SETTINGS);
++                result.add(LineageSettings.System.THREE_FINGER_SCREENSHOT);
++            }
++            return result;
++        }
++    };
++}
+-- 
+2.50.1.windows.1
+
